@@ -1,0 +1,711 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旅遊花費記帳系統</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@latest/dist/tabler-icons.min.css">
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--accent:#1D9E75;--accent-light:#E1F5EE;--accent-dark:#0F6E56;--bg:#f5f5f0;--bg-primary:#fff;--bg-secondary:#f7f7f5;--border:#e5e5e3;--text:#1a1a19;--text2:#6b6b68;--radius:12px;--radius-sm:8px}
+@media(prefers-color-scheme:dark){:root{--bg:#1a1a18;--bg-primary:#242422;--bg-secondary:#2e2e2b;--border:#3a3a37;--text:#e8e8e5;--text2:#9a9a97}}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+.app{max-width:900px;margin:0 auto;padding:1.5rem 1rem 4rem}
+.header{margin-bottom:1.5rem;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.header-left h1{font-size:22px;font-weight:500;display:flex;align-items:center;gap:10px}
+.header-left p{font-size:13px;color:var(--text2);margin-top:3px}
+.header-right{display:flex;gap:8px;flex-wrap:wrap}
+.trip-selector{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius);padding:1rem 1.25rem;margin-bottom:1.25rem}
+.trip-selector-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.trip-selector-header h2{font-size:14px;font-weight:500;color:var(--text2)}
+.trip-cards{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+.trip-card{flex-shrink:0;width:180px;padding:12px;border:0.5px solid var(--border);border-radius:10px;cursor:pointer;transition:all .15s;background:var(--bg-secondary)}
+.trip-card.active{border-color:var(--accent);border-width:1.5px;background:var(--accent-light)}
+.trip-card:hover:not(.active){border-color:#aaa;background:var(--bg-primary)}
+.trip-card .tc-name{font-size:13px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trip-card .tc-dest,.trip-card .tc-date{font-size:11px;color:var(--text2);margin-top:3px}
+.trip-card .tc-amt{font-size:13px;font-weight:500;color:var(--accent-dark);margin-top:6px}
+.trip-card.add-new{border-style:dashed;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;color:var(--text2);font-size:12px;background:transparent}
+.trip-card.add-new:hover{color:var(--accent);border-color:var(--accent);background:var(--accent-light)}
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-bottom:1.25rem}
+.stat-card{background:var(--bg-secondary);border-radius:var(--radius-sm);padding:.875rem}
+.stat-card .lbl{font-size:11px;color:var(--text2);margin-bottom:5px}
+.stat-card .val{font-size:20px;font-weight:500}
+.stat-card .sub{font-size:11px;color:var(--text2);margin-top:2px}
+.tabs{display:flex;gap:4px;background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius-sm);padding:4px;margin-bottom:1.25rem}
+.tab{flex:1;padding:7px 8px;border:none;background:none;border-radius:6px;font-size:12px;font-weight:500;color:var(--text2);cursor:pointer;transition:all .15s;display:flex;align-items:center;justify-content:center;gap:5px;font-family:inherit}
+.tab.active{background:var(--accent);color:#fff}
+.tab:hover:not(.active){background:var(--bg-secondary);color:var(--text)}
+.card{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:var(--radius);padding:1.25rem;margin-bottom:1rem}
+.section-title{font-size:11px;font-weight:500;color:var(--text2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:12px}
+.form-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.fg{display:flex;flex-direction:column;gap:5px}
+.fg.full{grid-column:1/-1}
+.fg label{font-size:11px;color:var(--text2);font-weight:500}
+.fg input,.fg select,.fg textarea{padding:8px 10px;border:0.5px solid var(--border);border-radius:var(--radius-sm);font-size:13px;background:var(--bg-secondary);color:var(--text);font-family:inherit}
+.fg input:focus,.fg select:focus,.fg textarea:focus{outline:none;border-color:var(--accent)}
+.fg textarea{resize:vertical;min-height:60px}
+.amount-row{display:flex;gap:6px}
+.amount-row input{flex:1}
+.amount-row select{width:85px}
+.pchip{padding:5px 12px;border-radius:20px;font-size:12px;font-weight:500;cursor:pointer;border:0.5px solid var(--border);background:var(--bg-secondary);color:var(--text2);transition:all .15s}
+.pchip.selected{background:var(--accent-light);color:var(--accent-dark);border-color:var(--accent)}
+.btn{padding:8px 16px;border:0.5px solid var(--border);border-radius:var(--radius-sm);font-size:12px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:5px;transition:all .15s;background:var(--bg-primary);color:var(--text);font-family:inherit}
+.btn:hover{background:var(--bg-secondary)}
+.btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
+.btn.primary:hover{background:var(--accent-dark)}
+.btn.danger{color:#A32D2D;border-color:transparent;background:transparent}
+.btn.danger:hover{background:#FCEBEB}
+.btn.sm{padding:5px 10px;font-size:11px}
+.btn-row{display:flex;gap:8px;justify-content:flex-end;margin-top:1rem}
+.expense-list{display:flex;flex-direction:column;gap:7px}
+.expense-item{background:var(--bg-primary);border:0.5px solid var(--border);border-radius:10px;padding:.875rem 1.25rem;display:flex;align-items:center;gap:10px}
+.expense-item:hover{border-color:#aaa}
+.ei-icon{width:36px;height:36px;border-radius:9px;display:flex;align-items:center;justify-content:center;font-size:18px;flex-shrink:0}
+.ei-info{flex:1;min-width:0}
+.ei-name{font-size:13px;font-weight:500;display:flex;align-items:center;gap:5px}
+.ei-meta{font-size:11px;color:var(--text2);display:flex;align-items:center;gap:6px;margin-top:3px;flex-wrap:wrap}
+.ei-amt{text-align:right;flex-shrink:0}
+.ei-amt .orig{font-size:14px;font-weight:500}
+.ei-amt .twd{font-size:11px;color:var(--text2)}
+.ei-actions{display:flex;gap:3px;flex-shrink:0}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:20px;font-size:11px;font-weight:500}
+.cat-food{background:#FAEEDA;color:#854F0B}
+.cat-transport{background:#E6F1FB;color:#185FA5}
+.cat-hotel{background:#EEEDFE;color:#534AB7}
+.cat-shopping{background:#FBEAF0;color:#993556}
+.cat-activity{background:#EAF3DE;color:#3B6D11}
+.cat-other{background:#F1EFE8;color:#5F5E5A}
+.filter-row{display:flex;gap:7px;margin-bottom:.875rem;flex-wrap:wrap;align-items:center}
+.filter-row select,.filter-row input{padding:6px 9px;border:0.5px solid var(--border);border-radius:var(--radius-sm);font-size:12px;background:var(--bg-primary);color:var(--text);font-family:inherit}
+.ai-tag{display:flex;align-items:center;gap:5px;font-size:11px;padding:3px 9px;background:var(--accent-light);color:var(--accent-dark);border-radius:20px;width:fit-content;margin-top:4px}
+.chart-row{display:flex;align-items:center;gap:8px;margin-bottom:7px}
+.chart-row .bl{width:64px;font-size:11px;color:var(--text2);text-align:right;flex-shrink:0}
+.chart-row .bw{flex:1;background:var(--bg-secondary);border-radius:4px;height:20px;overflow:hidden}
+.chart-row .bf{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:7px;font-size:10px;font-weight:500;color:#fff;transition:width .5s ease}
+.chart-row .bv{width:80px;font-size:11px;text-align:right;color:var(--text2);flex-shrink:0}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);align-items:center;justify-content:center;z-index:200;padding:1rem}
+.modal-overlay.open{display:flex}
+.modal{background:var(--bg-primary);border-radius:var(--radius);padding:1.5rem;width:100%;max-width:500px;max-height:90vh;overflow-y:auto}
+.modal-hd{display:flex;align-items:center;justify-content:space-between;margin-bottom:1.25rem}
+.modal-hd h3{font-size:15px;font-weight:500}
+.loading-dot{display:inline-block;animation:blink 1.2s infinite}
+.loading-dot:nth-child(2){animation-delay:.2s}
+.loading-dot:nth-child(3){animation-delay:.4s}
+@keyframes blink{0%,80%,100%{opacity:.2}40%{opacity:1}}
+.empty-state{text-align:center;padding:2.5rem;color:var(--text2)}
+.empty-state i{font-size:44px;margin-bottom:10px;display:block}
+.no-trip{text-align:center;padding:3rem;color:var(--text2)}
+.no-trip i{font-size:48px;margin-bottom:12px;display:block}
+.purpose-badge{display:inline-flex;align-items:center;gap:4px;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:500;background:#EEEDFE;color:#534AB7}
+.exchange-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:7px}
+.exc-card{background:var(--bg-secondary);border-radius:var(--radius-sm);padding:9px;text-align:center}
+.exc-card .curr{font-size:16px;font-weight:500}
+.exc-card .rate{font-size:11px;color:var(--text2)}
+#hidden-file-add{display:none}
+#hidden-file-add2{display:none}
+
+/* ══ 新增記帳的發票上傳 ══ */
+.inv-section{border:0.5px solid var(--border);border-radius:10px;overflow:hidden;margin-bottom:16px}
+.inv-header{display:flex;align-items:center;gap:8px;padding:10px 14px;cursor:pointer;background:var(--bg-secondary);user-select:none;transition:background .15s}
+.inv-header:hover{background:var(--accent-light)}
+.inv-header .lbl{flex:1;font-size:12px;font-weight:500;color:var(--text)}
+.inv-header .badge{font-size:10px;padding:2px 8px;border-radius:10px;background:var(--accent-light);color:var(--accent-dark);font-weight:500}
+.inv-header .chev{font-size:14px;color:var(--text2);transition:transform .2s}
+.inv-header.open .chev{transform:rotate(180deg)}
+.inv-body{display:none;padding:14px;border-top:0.5px solid var(--border)}
+.inv-body.open{display:block}
+.mini-dropzone{border:1.5px dashed var(--border);border-radius:9px;padding:1.5rem;text-align:center;cursor:pointer;transition:all .2s}
+.mini-dropzone:hover,.mini-dropzone.drag{border-color:var(--accent);background:var(--accent-light)}
+.mini-dropzone i{font-size:28px;color:var(--text2);margin-bottom:7px;display:block}
+.mini-dropzone p{font-size:12px;color:var(--text2)}
+.mini-dropzone strong{color:var(--accent)}
+.preview-row{display:flex;align-items:center;gap:10px;background:var(--bg-secondary);border-radius:9px;padding:9px 12px}
+.preview-row img{width:52px;height:52px;object-fit:cover;border-radius:7px;border:0.5px solid var(--border);cursor:pointer;flex-shrink:0}
+.preview-row .pr-info{flex:1;min-width:0}
+.preview-row .pr-name{font-size:12px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.preview-row .pr-status{font-size:11px;color:var(--text2);margin-top:2px}
+.ocr-result-box{background:var(--accent-light);border-radius:9px;padding:11px 14px;margin-top:10px}
+.ocr-result-box .ocr-title{font-size:11px;font-weight:500;color:var(--accent-dark);display:flex;align-items:center;gap:5px;margin-bottom:8px}
+.ocr-field{display:flex;align-items:baseline;gap:8px;margin-bottom:5px}
+.ocr-field .k{font-size:11px;color:var(--accent-dark);width:44px;flex-shrink:0}
+.ocr-field .v{font-size:12px;font-weight:500;color:#085041}
+.ocr-actions{display:flex;gap:7px;margin-top:10px}
+.receipt-thumb{width:22px;height:22px;object-fit:cover;border-radius:4px;border:0.5px solid var(--border);cursor:pointer;vertical-align:middle;margin-right:3px}
+.tag-done{display:inline-flex;align-items:center;gap:4px;font-size:11px;color:var(--accent-dark);background:var(--accent-light);padding:2px 8px;border-radius:10px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="header">
+    <div class="header-left">
+      <h1><i class="ti ti-world" aria-hidden="true" style="color:var(--accent)"></i> 旅遊花費記帳系統</h1>
+      <p>多次旅遊管理 · 智能分類 · 多幣別 · Google Drive 雲端備份</p>
+    </div>
+    <div class="header-right">
+      <button class="btn sm" onclick="backupToDrive()"><i class="ti ti-brand-google-drive" aria-hidden="true"></i> 備份到雲端</button>
+      <button class="btn sm" onclick="exportCSV()"><i class="ti ti-download" aria-hidden="true"></i> 匯出CSV</button>
+    </div>
+  </div>
+
+  <div id="backup-msg"></div>
+
+  <div class="trip-selector">
+    <div class="trip-selector-header">
+      <h2><i class="ti ti-briefcase" aria-hidden="true" style="margin-right:5px"></i> 我的旅遊行程</h2>
+      <button class="btn sm primary" onclick="openTripModal()"><i class="ti ti-plus" aria-hidden="true"></i> 新增行程</button>
+    </div>
+    <div class="trip-cards" id="trip-cards"></div>
+  </div>
+
+  <div id="no-trip-msg" class="no-trip" style="display:none">
+    <i class="ti ti-map-off" aria-hidden="true"></i>
+    <p>尚未選擇行程，請新增或選擇一個旅遊行程</p>
+  </div>
+
+  <div id="trip-content" style="display:none">
+    <div id="trip-banner" style="background:var(--accent-light);border-radius:10px;padding:12px 16px;margin-bottom:1.25rem;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px">
+      <div>
+        <div id="banner-name" style="font-size:15px;font-weight:500;color:#085041"></div>
+        <div id="banner-meta" style="font-size:12px;color:var(--accent-dark);margin-top:3px"></div>
+      </div>
+      <div style="display:flex;gap:7px">
+        <button class="btn sm" onclick="editCurrentTrip()"><i class="ti ti-edit" aria-hidden="true"></i> 編輯行程</button>
+        <button class="btn sm danger" onclick="deleteCurrentTrip()"><i class="ti ti-trash" aria-hidden="true"></i> 刪除</button>
+      </div>
+    </div>
+
+    <div class="stats-grid">
+      <div class="stat-card"><div class="lbl">總花費（TWD）</div><div class="val" id="stat-total">$0</div><div class="sub">此次行程</div></div>
+      <div class="stat-card"><div class="lbl">記錄筆數</div><div class="val" id="stat-count">0</div><div class="sub">筆消費</div></div>
+      <div class="stat-card"><div class="lbl">最大單筆</div><div class="val" id="stat-max">$0</div><div class="sub">TWD</div></div>
+      <div class="stat-card"><div class="lbl">日均花費</div><div class="val" id="stat-daily">$0</div><div class="sub">TWD/天</div></div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" onclick="switchTab('list')"><i class="ti ti-list" aria-hidden="true"></i> 記錄</button>
+      <button class="tab" onclick="switchTab('add')"><i class="ti ti-plus" aria-hidden="true"></i> 新增</button>
+      <button class="tab" onclick="switchTab('analysis')"><i class="ti ti-chart-pie" aria-hidden="true"></i> 分析</button>
+    </div>
+
+    <!-- 記錄清單 -->
+    <div id="tab-list">
+      <div class="filter-row">
+        <select id="filter-cat" onchange="renderList()"><option value="">所有類別</option><option value="food">餐飲</option><option value="transport">交通</option><option value="hotel">住宿</option><option value="shopping">購物</option><option value="activity">景點活動</option><option value="other">其他</option></select>
+        <select id="filter-curr" onchange="renderList()"><option value="">所有幣別</option><option value="TWD">TWD</option><option value="JPY">JPY</option><option value="USD">USD</option><option value="EUR">EUR</option><option value="KRW">KRW</option><option value="THB">THB</option></select>
+        <input type="text" id="filter-q" placeholder="搜尋..." oninput="renderList()" style="width:140px">
+        <div style="flex:1"></div>
+      </div>
+      <div class="expense-list" id="expense-list"></div>
+    </div>
+
+    <!-- ══ 新增記帳 ══ -->
+    <div id="tab-add" style="display:none">
+      <div class="card">
+        <div class="section-title">新增消費記錄</div>
+
+        <!-- 發票上傳（可收合） -->
+        <div class="inv-section">
+          <div class="inv-header" id="inv-hdr" onclick="toggleInv()">
+            <i class="ti ti-scan" aria-hidden="true" style="color:var(--accent);font-size:16px"></i>
+            <span class="lbl">上傳發票自動填入</span>
+            <span class="badge" id="inv-badge" style="display:none">已辨識</span>
+            <i class="ti ti-chevron-down chev" aria-hidden="true"></i>
+          </div>
+          <div class="inv-body" id="inv-body">
+            <!-- 拖放區 -->
+            <div id="inv-drop-wrap">
+              <div class="mini-dropzone" id="inv-dropzone"
+                onclick="document.getElementById('hidden-file-add').click()"
+                ondrop="handleInvDrop(event)"
+                ondragover="handleInvDragOver(event)"
+                ondragleave="handleInvDragLeave(event)">
+                <i class="ti ti-photo-up" aria-hidden="true"></i>
+                <p><strong>點擊</strong>或拖放發票 / 收據圖片到此處</p>
+                <p style="margin-top:4px;font-size:11px">支援 JPG、PNG</p>
+              </div>
+            </div>
+            <!-- 預覽列 -->
+            <div id="inv-preview" style="display:none">
+              <div class="preview-row">
+                <img id="inv-thumb" src="" alt="發票" onclick="viewImgModal('inv-thumb')">
+                <div class="pr-info">
+                  <div class="pr-name" id="inv-fname">圖片</div>
+                  <div class="pr-status" id="inv-status">處理中...</div>
+                </div>
+                <button class="btn sm danger" onclick="clearInv()" title="移除"><i class="ti ti-x" aria-hidden="true"></i></button>
+              </div>
+              <!-- OCR 結果 -->
+              <div id="inv-ocr-box" class="ocr-result-box" style="display:none">
+                <div class="ocr-title"><i class="ti ti-sparkles" aria-hidden="true"></i> AI 辨識結果</div>
+                <div class="ocr-field"><span class="k">名稱</span><span class="v" id="ocr-v-name">—</span></div>
+                <div class="ocr-field"><span class="k">金額</span><span class="v" id="ocr-v-amount">—</span></div>
+                <div class="ocr-field"><span class="k">日期</span><span class="v" id="ocr-v-date">—</span></div>
+                <div class="ocr-field"><span class="k">類別</span><span class="v" id="ocr-v-cat">—</span></div>
+                <div class="ocr-actions">
+                  <button class="btn sm primary" onclick="applyOcr()"><i class="ti ti-check" aria-hidden="true"></i> 套用到表單</button>
+                  <button class="btn sm" onclick="clearInv()"><i class="ti ti-refresh" aria-hidden="true"></i> 重新上傳</button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 表單 -->
+        <div class="form-grid">
+          <div class="fg full">
+            <label>消費名稱</label>
+            <input type="text" id="f-name" placeholder="例：壽司郎午餐、機場接駁車..." oninput="autoAnalyze()">
+            <div id="f-ai-tag" style="display:none" class="ai-tag"><i class="ti ti-sparkles" aria-hidden="true"></i><span id="f-ai-text">AI 分析中</span></div>
+          </div>
+          <div class="fg">
+            <label>金額</label>
+            <div class="amount-row">
+              <input type="number" id="f-amount" placeholder="0" min="0" step="0.01">
+              <select id="f-currency">
+                <option value="TWD">TWD</option><option value="JPY">JPY</option><option value="USD">USD</option>
+                <option value="EUR">EUR</option><option value="KRW">KRW</option><option value="THB">THB</option>
+                <option value="HKD">HKD</option><option value="GBP">GBP</option><option value="SGD">SGD</option><option value="AUD">AUD</option>
+              </select>
+            </div>
+          </div>
+          <div class="fg"><label>日期</label><input type="date" id="f-date"></div>
+          <div class="fg">
+            <label>類別</label>
+            <select id="f-category">
+              <option value="food">🍜 餐飲</option><option value="transport">🚆 交通</option><option value="hotel">🏨 住宿</option>
+              <option value="shopping">🛍 購物</option><option value="activity">🎡 景點活動</option><option value="other">📦 其他</option>
+            </select>
+          </div>
+          <div class="fg"><label>地點</label><input type="text" id="f-location" placeholder="例：東京、大阪..."></div>
+          <div class="fg full"><label>備註</label><textarea id="f-note" placeholder="備註（選填）"></textarea></div>
+        </div>
+        <div class="btn-row">
+          <button class="btn" onclick="clearForm()"><i class="ti ti-x" aria-hidden="true"></i> 清除</button>
+          <button class="btn primary" onclick="saveExpense()"><i class="ti ti-check" aria-hidden="true"></i> 儲存記錄</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- 分析報表 -->
+    <div id="tab-analysis" style="display:none">
+      <div class="card" style="margin-bottom:1rem"><div class="section-title">各類別花費</div><div id="chart-cat"></div></div>
+      <div class="card" style="margin-bottom:1rem"><div class="section-title">各地點花費</div><div id="chart-loc"></div></div>
+      <div class="card"><div class="section-title">參考匯率（TWD）</div>
+        <div class="exchange-grid">
+          <div class="exc-card"><div class="curr">JPY</div><div class="rate">1 JPY ≈ 0.21</div></div>
+          <div class="exc-card"><div class="curr">USD</div><div class="rate">1 USD ≈ 32.5</div></div>
+          <div class="exc-card"><div class="curr">EUR</div><div class="rate">1 EUR ≈ 35.2</div></div>
+          <div class="exc-card"><div class="curr">KRW</div><div class="rate">1 KRW ≈ 0.024</div></div>
+          <div class="exc-card"><div class="curr">THB</div><div class="rate">1 THB ≈ 0.91</div></div>
+          <div class="exc-card"><div class="curr">HKD</div><div class="rate">1 HKD ≈ 4.16</div></div>
+          <div class="exc-card"><div class="curr">GBP</div><div class="rate">1 GBP ≈ 41.3</div></div>
+          <div class="exc-card"><div class="curr">SGD</div><div class="rate">1 SGD ≈ 24.0</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- 行程 Modal -->
+<div class="modal-overlay" id="trip-modal">
+  <div class="modal">
+    <div class="modal-hd"><h3 id="trip-modal-title">新增旅遊行程</h3><button class="btn sm" onclick="closeTripModal()"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+    <div class="form-grid">
+      <div class="fg full"><label>行程名稱</label><input type="text" id="tm-name" placeholder="例：2025 日本關西之旅"></div>
+      <div class="fg full"><label>旅遊目的</label>
+        <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:4px">
+          <div class="pchip" onclick="togglePurpose(this,'休閒度假')">休閒度假</div>
+          <div class="pchip" onclick="togglePurpose(this,'商務出差')">商務出差</div>
+          <div class="pchip" onclick="togglePurpose(this,'美食探索')">美食探索</div>
+          <div class="pchip" onclick="togglePurpose(this,'文化體驗')">文化體驗</div>
+          <div class="pchip" onclick="togglePurpose(this,'購物血拼')">購物血拼</div>
+          <div class="pchip" onclick="togglePurpose(this,'冒險戶外')">冒險戶外</div>
+          <div class="pchip" onclick="togglePurpose(this,'蜜月旅行')">蜜月旅行</div>
+          <div class="pchip" onclick="togglePurpose(this,'家庭親子')">家庭親子</div>
+        </div>
+        <input type="text" id="tm-purpose-custom" placeholder="或自行輸入目的..." style="margin-top:8px">
+      </div>
+      <div class="fg"><label>出發日期</label><input type="date" id="tm-start"></div>
+      <div class="fg"><label>回程日期</label><input type="date" id="tm-end"></div>
+      <div class="fg full"><label>目的地</label><input type="text" id="tm-dest" placeholder="例：日本大阪、韓國首爾..."></div>
+      <div class="fg full"><label>預算（TWD）</label><input type="number" id="tm-budget" placeholder="0"></div>
+      <div class="fg full"><label>備忘</label><textarea id="tm-memo" placeholder="行程備忘（選填）"></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="closeTripModal()">取消</button>
+      <button class="btn primary" onclick="saveTrip()"><i class="ti ti-check" aria-hidden="true"></i> 儲存行程</button>
+    </div>
+  </div>
+</div>
+
+<!-- 編輯消費 Modal -->
+<div class="modal-overlay" id="edit-modal">
+  <div class="modal">
+    <div class="modal-hd"><h3>編輯消費記錄</h3><button class="btn sm" onclick="closeEditModal()"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+    <div class="form-grid">
+      <div class="fg full"><label>消費名稱</label><input type="text" id="e-name"></div>
+      <div class="fg"><label>金額</label><div class="amount-row"><input type="number" id="e-amount"><select id="e-currency">
+        <option value="TWD">TWD</option><option value="JPY">JPY</option><option value="USD">USD</option>
+        <option value="EUR">EUR</option><option value="KRW">KRW</option><option value="THB">THB</option>
+        <option value="HKD">HKD</option><option value="GBP">GBP</option><option value="SGD">SGD</option><option value="AUD">AUD</option>
+      </select></div></div>
+      <div class="fg"><label>日期</label><input type="date" id="e-date"></div>
+      <div class="fg"><label>類別</label><select id="e-category">
+        <option value="food">🍜 餐飲</option><option value="transport">🚆 交通</option><option value="hotel">🏨 住宿</option>
+        <option value="shopping">🛍 購物</option><option value="activity">🎡 景點活動</option><option value="other">📦 其他</option>
+      </select></div>
+      <div class="fg"><label>地點</label><input type="text" id="e-location"></div>
+      <div class="fg full"><label>備註</label><textarea id="e-note"></textarea></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="closeEditModal()">取消</button>
+      <button class="btn primary" onclick="updateExpense()"><i class="ti ti-check" aria-hidden="true"></i> 儲存</button>
+    </div>
+  </div>
+</div>
+
+<!-- 圖片大圖 Modal -->
+<div class="modal-overlay" id="img-modal" onclick="closeImgModal()">
+  <div class="modal" style="max-width:420px;text-align:center" onclick="event.stopPropagation()">
+    <div class="modal-hd"><h3>發票圖片</h3><button class="btn sm" onclick="closeImgModal()"><i class="ti ti-x" aria-hidden="true"></i></button></div>
+    <img id="img-modal-src" style="max-width:100%;border-radius:8px;border:0.5px solid var(--border)" alt="發票">
+  </div>
+</div>
+
+<input type="file" id="hidden-file-add" accept="image/*" onchange="handleInvSelect(event)">
+
+<script>
+const RATES={TWD:1,JPY:.21,USD:32.5,EUR:35.2,KRW:.024,THB:.91,HKD:4.16,GBP:41.3,SGD:24.0,AUD:21.5};
+const CAT={food:{label:'餐飲',icon:'ti-bowl-chopsticks',color:'#BA7517',bg:'#FAEEDA'},transport:{label:'交通',icon:'ti-train',color:'#185FA5',bg:'#E6F1FB'},hotel:{label:'住宿',icon:'ti-bed',color:'#534AB7',bg:'#EEEDFE'},shopping:{label:'購物',icon:'ti-shopping-bag',color:'#993556',bg:'#FBEAF0'},activity:{label:'景點活動',icon:'ti-photo',color:'#3B6D11',bg:'#EAF3DE'},other:{label:'其他',icon:'ti-dots',color:'#5F5E5A',bg:'#F1EFE8'}};
+const KW={food:['餐','食','飯','麵','壽司','拉麵','咖啡','料理','小吃','鰻','便利','7-11','全家','coffee','restaurant','lunch','dinner','breakfast','cafe','bar'],transport:['車','機場','地鐵','電車','巴士','計程','新幹線','JR','bus','taxi','train','subway','flight','機票','船','uber','捷運','公車','高鐵'],hotel:['住宿','飯店','旅館','hostel','hotel','民宿','bnb','airbnb','酒店'],shopping:['購物','藥粧','電器','免稅','百貨','donki','唐吉訶德','服飾','鞋','包包','紀念品','outlet'],activity:['票','門票','景點','博物館','參觀','遊樂','主題','迪士尼','環球','富士','入場','觀光','temple','shrine']};
+
+let db={trips:[],expenses:{}};
+let currentTripId=null,editingExpId=null,editingTripId=null,analyzeTimer=null,selectedPurposes=[];
+let inv={dataUrl:null,parsed:null,open:false};
+
+function load(){try{const d=localStorage.getItem('traveldb_v3');if(d)db=JSON.parse(d);}catch(e){}}
+function save(){localStorage.setItem('traveldb_v3',JSON.stringify(db));}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2);}
+function today(){return new Date().toISOString().split('T')[0];}
+function toTWD(a,c){return a*(RATES[c]||1);}
+function fmt(n){return Math.round(n).toLocaleString();}
+
+/* ── 行程 ── */
+function renderTrips(){
+  const el=document.getElementById('trip-cards');
+  let h=db.trips.map(t=>{
+    const total=(db.expenses[t.id]||[]).reduce((s,e)=>s+toTWD(e.amount,e.currency),0);
+    return`<div class="trip-card${t.id===currentTripId?' active':''}" onclick="selectTrip('${t.id}')">
+      <div class="tc-name">${t.name}</div>
+      <div class="tc-dest"><i class="ti ti-map-pin" style="font-size:10px"></i> ${t.dest||'未設定'}</div>
+      <div class="tc-date"><i class="ti ti-calendar" style="font-size:10px"></i> ${t.start||'?'} ~ ${t.end||'?'}</div>
+      ${t.purpose?`<div style="margin-top:5px"><span class="purpose-badge" style="font-size:10px;padding:2px 7px">${t.purpose}</span></div>`:''}
+      <div class="tc-amt">TWD ${fmt(total)}</div>
+    </div>`;
+  }).join('');
+  h+=`<div class="trip-card add-new" onclick="openTripModal()"><i class="ti ti-plus" style="font-size:20px"></i><span>新增行程</span></div>`;
+  el.innerHTML=h;
+}
+function selectTrip(id){
+  currentTripId=id;renderTrips();
+  const t=db.trips.find(x=>x.id===id);if(!t)return;
+  document.getElementById('no-trip-msg').style.display='none';
+  document.getElementById('trip-content').style.display='';
+  document.getElementById('banner-name').textContent=t.name;
+  let meta=`${t.dest||''} · ${t.start||'?'} ~ ${t.end||'?'}`;
+  if(t.purpose)meta+=` · ${t.purpose}`;
+  if(t.budget)meta+=` · 預算 TWD ${fmt(t.budget)}`;
+  document.getElementById('banner-meta').textContent=meta;
+  updateStats();switchTab('list');
+}
+function updateStats(){
+  if(!currentTripId)return;
+  const exps=db.expenses[currentTripId]||[];
+  const tots=exps.map(e=>toTWD(e.amount,e.currency));
+  const total=tots.reduce((a,b)=>a+b,0);
+  const t=db.trips.find(x=>x.id===currentTripId);
+  const days=t&&t.start&&t.end?Math.max(1,Math.ceil((new Date(t.end)-new Date(t.start))/86400000)+1):1;
+  document.getElementById('stat-total').textContent='$'+fmt(total);
+  document.getElementById('stat-count').textContent=exps.length;
+  document.getElementById('stat-max').textContent='$'+fmt(tots.length?Math.max(...tots):0);
+  document.getElementById('stat-daily').textContent='$'+fmt(total/days);
+}
+function openTripModal(editId){
+  selectedPurposes=[];
+  document.querySelectorAll('.pchip').forEach(c=>c.classList.remove('selected'));
+  ['tm-name','tm-purpose-custom','tm-start','tm-end','tm-dest','tm-memo'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('tm-budget').value='';
+  editingTripId=editId||null;
+  document.getElementById('trip-modal-title').textContent=editId?'編輯旅遊行程':'新增旅遊行程';
+  if(editId){
+    const t=db.trips.find(x=>x.id===editId);
+    if(t){
+      document.getElementById('tm-name').value=t.name;
+      document.getElementById('tm-start').value=t.start||'';
+      document.getElementById('tm-end').value=t.end||'';
+      document.getElementById('tm-dest').value=t.dest||'';
+      document.getElementById('tm-budget').value=t.budget||'';
+      document.getElementById('tm-memo').value=t.memo||'';
+      if(t.purposes){selectedPurposes=[...t.purposes];document.querySelectorAll('.pchip').forEach(c=>{if(selectedPurposes.includes(c.textContent))c.classList.add('selected');});}
+      document.getElementById('tm-purpose-custom').value=t.purposeCustom||'';
+    }
+  }
+  document.getElementById('trip-modal').classList.add('open');
+}
+function closeTripModal(){document.getElementById('trip-modal').classList.remove('open');}
+function togglePurpose(el,v){el.classList.toggle('selected');selectedPurposes=el.classList.contains('selected')?[...selectedPurposes,v]:selectedPurposes.filter(x=>x!==v);}
+function saveTrip(){
+  const name=document.getElementById('tm-name').value.trim();
+  if(!name){alert('請填寫行程名稱');return;}
+  const custom=document.getElementById('tm-purpose-custom').value.trim();
+  const allP=[...selectedPurposes,...(custom?[custom]:[])];
+  const td={id:editingTripId||uid(),name,purposes:allP,purpose:allP.join('、'),purposeCustom:custom,start:document.getElementById('tm-start').value,end:document.getElementById('tm-end').value,dest:document.getElementById('tm-dest').value,budget:parseFloat(document.getElementById('tm-budget').value)||0,memo:document.getElementById('tm-memo').value,createdAt:new Date().toISOString()};
+  if(editingTripId){const i=db.trips.findIndex(x=>x.id===editingTripId);if(i>=0)db.trips[i]=td;}
+  else{db.trips.unshift(td);if(!db.expenses[td.id])db.expenses[td.id]=[];}
+  save();closeTripModal();renderTrips();
+  if(!editingTripId||currentTripId===td.id)selectTrip(td.id);
+}
+function editCurrentTrip(){if(currentTripId)openTripModal(currentTripId);}
+function deleteCurrentTrip(){
+  const t=db.trips.find(x=>x.id===currentTripId);
+  if(!confirm(`確定刪除「${t?.name}」及其所有記錄？`))return;
+  db.trips=db.trips.filter(x=>x.id!==currentTripId);delete db.expenses[currentTripId];
+  currentTripId=null;save();renderTrips();
+  document.getElementById('trip-content').style.display='none';
+  document.getElementById('no-trip-msg').style.display='';
+}
+
+/* ── 頁籤 ── */
+function switchTab(name){
+  ['list','add','analysis'].forEach(t=>document.getElementById('tab-'+t).style.display=t===name?'':'none');
+  document.querySelectorAll('.tab').forEach((el,i)=>el.classList.toggle('active',['list','add','analysis'][i]===name));
+  if(name==='list')renderList();
+  if(name==='analysis')renderAnalysis();
+  if(name==='add')document.getElementById('f-date').value=today();
+}
+
+/* ── 發票上傳（新增記帳內） ── */
+function toggleInv(){
+  inv.open=!inv.open;
+  document.getElementById('inv-body').classList.toggle('open',inv.open);
+  document.getElementById('inv-hdr').classList.toggle('open',inv.open);
+}
+function handleInvDragOver(e){e.preventDefault();document.getElementById('inv-dropzone').classList.add('drag');}
+function handleInvDragLeave(){document.getElementById('inv-dropzone').classList.remove('drag');}
+function handleInvDrop(e){e.preventDefault();handleInvDragLeave();const f=e.dataTransfer.files[0];if(f)processInvFile(f);}
+function handleInvSelect(e){const f=e.target.files[0];if(f)processInvFile(f);e.target.value='';}
+
+function processInvFile(file){
+  if(!file.type.startsWith('image/')){alert('請上傳圖片（JPG、PNG）');return;}
+  const reader=new FileReader();
+  reader.onload=ev=>{
+    inv.dataUrl=ev.target.result;inv.parsed=null;
+    document.getElementById('inv-thumb').src=ev.target.result;
+    document.getElementById('inv-fname').textContent=file.name;
+    document.getElementById('inv-status').innerHTML=`<span style="color:var(--accent)">AI 辨識中<span class="loading-dot">.</span><span class="loading-dot">.</span><span class="loading-dot">.</span></span>`;
+    document.getElementById('inv-drop-wrap').style.display='none';
+    document.getElementById('inv-preview').style.display='';
+    document.getElementById('inv-ocr-box').style.display='none';
+    if(!inv.open)toggleInv();
+    runInvOCR(ev.target.result,file.type);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function runInvOCR(dataUrl,mimeType){
+  try{
+    const base64=dataUrl.split(',')[1];
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:800,messages:[{role:'user',content:[{type:'image',source:{type:'base64',media_type:mimeType.startsWith('image/')?mimeType:'image/jpeg',data:base64}},{type:'text',text:'請辨識這張發票或收據，回傳純JSON（不要markdown），格式：{"name":"消費名稱","amount":金額數字,"currency":"幣別代碼如TWD/JPY/USD/KRW/EUR/THB","date":"YYYY-MM-DD或空字串","category":"food/transport/hotel/shopping/activity/other"}'}]}]})});
+    const data=await res.json();
+    const text=(data.content||[]).map(c=>c.text||'').join('');
+    let p;try{p=JSON.parse(text.replace(/```json|```/g,'').trim());}catch{p={name:'',amount:0,currency:'TWD',date:today(),category:'other'};}
+    inv.parsed=p;
+    document.getElementById('inv-status').innerHTML=`<span class="tag-done"><i class="ti ti-check" style="font-size:11px"></i> 辨識完成</span>`;
+    document.getElementById('ocr-v-name').textContent=p.name||'（無法辨識）';
+    document.getElementById('ocr-v-amount').textContent=p.amount?(p.currency+' '+fmt(p.amount)):'—';
+    document.getElementById('ocr-v-date').textContent=p.date||'—';
+    document.getElementById('ocr-v-cat').textContent=CAT[p.category]?.label||'其他';
+    document.getElementById('inv-ocr-box').style.display='';
+    document.getElementById('inv-badge').style.display='';
+  }catch{
+    document.getElementById('inv-status').innerHTML='<span style="color:#A32D2D">辨識失敗，請手動填寫</span>';
+  }
+}
+
+function applyOcr(){
+  const p=inv.parsed;if(!p)return;
+  if(p.name)document.getElementById('f-name').value=p.name;
+  if(p.amount)document.getElementById('f-amount').value=p.amount;
+  if(p.currency)document.getElementById('f-currency').value=p.currency;
+  if(p.date)document.getElementById('f-date').value=p.date;
+  if(p.category)document.getElementById('f-category').value=p.category;
+  document.getElementById('f-ai-tag').style.display='flex';
+  document.getElementById('f-ai-text').textContent='已由發票填入「'+(CAT[p.category]?.label||'其他')+'」';
+  // 收合發票區並提示
+  document.getElementById('inv-status').innerHTML=`<span class="tag-done"><i class="ti ti-check" style="font-size:11px"></i> 已套用到表單</span>`;
+  document.getElementById('inv-ocr-box').style.display='none';
+  toggleInv();
+}
+
+function clearInv(){
+  inv={dataUrl:null,parsed:null,open:inv.open};
+  document.getElementById('inv-drop-wrap').style.display='';
+  document.getElementById('inv-preview').style.display='none';
+  document.getElementById('inv-ocr-box').style.display='none';
+  document.getElementById('inv-thumb').src='';
+  document.getElementById('inv-badge').style.display='none';
+  document.getElementById('hidden-file-add').value='';
+}
+
+/* ── 圖片 Modal ── */
+function viewImgModal(srcId){
+  document.getElementById('img-modal-src').src=document.getElementById(srcId).src;
+  document.getElementById('img-modal').classList.add('open');
+}
+function viewReceiptById(id){
+  const e=(db.expenses[currentTripId]||[]).find(x=>x.id===id);
+  if(!e?.receiptDataUrl)return;
+  document.getElementById('img-modal-src').src=e.receiptDataUrl;
+  document.getElementById('img-modal').classList.add('open');
+}
+function closeImgModal(){document.getElementById('img-modal').classList.remove('open');}
+
+/* ── AI 分類 ── */
+function guessCategory(n){const s=n.toLowerCase();for(const[cat,kws]of Object.entries(KW)){if(kws.some(k=>s.includes(k)))return cat;}return'other';}
+function autoAnalyze(){
+  clearTimeout(analyzeTimer);
+  const n=document.getElementById('f-name').value.trim();
+  if(!n){document.getElementById('f-ai-tag').style.display='none';return;}
+  const tag=document.getElementById('f-ai-tag'),txt=document.getElementById('f-ai-text');
+  tag.style.display='flex';
+  txt.innerHTML='AI 分析中<span class="loading-dot">.</span><span class="loading-dot">.</span><span class="loading-dot">.</span>';
+  analyzeTimer=setTimeout(()=>{const c=guessCategory(n);document.getElementById('f-category').value=c;txt.textContent='自動分類為「'+CAT[c].label+'」';},700);
+}
+
+/* ── 清單 ── */
+function renderList(){
+  if(!currentTripId)return;
+  const cat=document.getElementById('filter-cat').value;
+  const curr=document.getElementById('filter-curr').value;
+  const q=document.getElementById('filter-q').value.toLowerCase();
+  const list=[...(db.expenses[currentTripId]||[])].filter(e=>{
+    if(cat&&e.category!==cat)return false;
+    if(curr&&e.currency!==curr)return false;
+    if(q&&!e.name.toLowerCase().includes(q)&&!(e.location||'').toLowerCase().includes(q))return false;
+    return true;
+  }).sort((a,b)=>b.date.localeCompare(a.date));
+  const el=document.getElementById('expense-list');
+  if(!list.length){el.innerHTML='<div class="empty-state"><i class="ti ti-receipt-off"></i><p>尚無記錄</p></div>';return;}
+  el.innerHTML=list.map(e=>{
+    const info=CAT[e.category]||CAT.other;
+    return`<div class="expense-item">
+      <div class="ei-icon" style="background:${info.bg}"><i class="ti ${info.icon}" style="color:${info.color}"></i></div>
+      <div class="ei-info">
+        <div class="ei-name">
+          ${e.receiptDataUrl?`<img src="${e.receiptDataUrl}" class="receipt-thumb" onclick="viewReceiptById('${e.id}')" title="查看發票">`:''}
+          ${e.name}
+        </div>
+        <div class="ei-meta">
+          <span class="chip cat-${e.category}">${info.label}</span>
+          ${e.location?'<i class="ti ti-map-pin" style="font-size:10px"></i>'+e.location:''}
+          <i class="ti ti-calendar" style="font-size:10px"></i>${e.date}
+        </div>
+      </div>
+      <div class="ei-amt">
+        <div class="orig">${e.currency!=='TWD'?e.currency+' '+fmt(e.amount):''}</div>
+        <div class="twd">TWD ${fmt(toTWD(e.amount,e.currency))}</div>
+      </div>
+      <div class="ei-actions">
+        <button class="btn sm" onclick="openEditModal('${e.id}')" title="編輯"><i class="ti ti-edit"></i></button>
+        <button class="btn sm danger" onclick="deleteExpense('${e.id}')" title="刪除"><i class="ti ti-trash"></i></button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── 儲存消費 ── */
+function saveExpense(){
+  const name=document.getElementById('f-name').value.trim();
+  const amount=parseFloat(document.getElementById('f-amount').value);
+  if(!name||isNaN(amount)||amount<=0){alert('請填寫消費名稱與金額');return;}
+  if(!currentTripId){alert('請先選擇行程');return;}
+  if(!db.expenses[currentTripId])db.expenses[currentTripId]=[];
+  db.expenses[currentTripId].push({id:uid(),name,amount,currency:document.getElementById('f-currency').value,date:document.getElementById('f-date').value||today(),category:document.getElementById('f-category').value,location:document.getElementById('f-location').value,note:document.getElementById('f-note').value,receiptDataUrl:inv.dataUrl||null});
+  save();clearForm();switchTab('list');updateStats();renderTrips();
+}
+function clearForm(){
+  ['f-name','f-amount','f-location','f-note'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f-currency').value='TWD';document.getElementById('f-category').value='food';document.getElementById('f-date').value=today();
+  document.getElementById('f-ai-tag').style.display='none';
+  clearInv();if(inv.open)toggleInv();
+}
+
+/* ── 編輯消費 ── */
+function openEditModal(id){
+  const e=(db.expenses[currentTripId]||[]).find(x=>x.id===id);if(!e)return;
+  editingExpId=id;
+  document.getElementById('e-name').value=e.name;document.getElementById('e-amount').value=e.amount;document.getElementById('e-currency').value=e.currency;document.getElementById('e-date').value=e.date;document.getElementById('e-category').value=e.category;document.getElementById('e-location').value=e.location||'';document.getElementById('e-note').value=e.note||'';
+  document.getElementById('edit-modal').classList.add('open');
+}
+function closeEditModal(){document.getElementById('edit-modal').classList.remove('open');editingExpId=null;}
+function updateExpense(){
+  const exps=db.expenses[currentTripId]||[];const idx=exps.findIndex(x=>x.id===editingExpId);if(idx<0)return;
+  exps[idx]={...exps[idx],name:document.getElementById('e-name').value,amount:parseFloat(document.getElementById('e-amount').value),currency:document.getElementById('e-currency').value,date:document.getElementById('e-date').value,category:document.getElementById('e-category').value,location:document.getElementById('e-location').value,note:document.getElementById('e-note').value};
+  save();closeEditModal();renderList();updateStats();renderTrips();
+}
+function deleteExpense(id){
+  if(!confirm('確定刪除這筆記錄？'))return;
+  db.expenses[currentTripId]=(db.expenses[currentTripId]||[]).filter(e=>e.id!==id);
+  save();renderList();updateStats();renderTrips();
+}
+
+/* ── 分析 ── */
+function renderAnalysis(){
+  if(!currentTripId)return;
+  const exps=db.expenses[currentTripId]||[];
+  const catT={},locT={};
+  exps.forEach(e=>{const t=toTWD(e.amount,e.currency);catT[e.category]=(catT[e.category]||0)+t;if(e.location)locT[e.location]=(locT[e.location]||0)+t;});
+  const total=Object.values(catT).reduce((a,b)=>a+b,0)||1;
+  const bC={food:'#BA7517',transport:'#185FA5',hotel:'#534AB7',shopping:'#993556',activity:'#3B6D11',other:'#5F5E5A'};
+  document.getElementById('chart-cat').innerHTML=Object.entries(catT).sort((a,b)=>b[1]-a[1]).map(([c,v])=>{const p=(v/total*100).toFixed(1);return`<div class="chart-row"><div class="bl">${CAT[c].label}</div><div class="bw"><div class="bf" style="width:${p}%;background:${bC[c]}">${p}%</div></div><div class="bv">TWD ${fmt(v)}</div></div>`;}).join('')||'<p style="color:var(--text2);font-size:13px">尚無資料</p>';
+  const locE=Object.entries(locT).sort((a,b)=>b[1]-a[1]);const lT=locE.reduce((a,[,v])=>a+v,0)||1;
+  document.getElementById('chart-loc').innerHTML=locE.map(([l,v])=>{const p=(v/lT*100).toFixed(1);return`<div class="chart-row"><div class="bl" style="width:70px">${l}</div><div class="bw"><div class="bf" style="width:${p}%;background:var(--accent)">${p}%</div></div><div class="bv">TWD ${fmt(v)}</div></div>`;}).join('')||'<p style="color:var(--text2);font-size:13px">尚無地點資料</p>';
+}
+
+/* ── 匯出 & 備份 ── */
+function exportCSV(){
+  const exps=db.expenses[currentTripId]||[];const t=db.trips.find(x=>x.id===currentTripId);
+  const h=['行程','消費名稱','金額','幣別','TWD換算','日期','類別','地點','備註','有發票'];
+  const rows=exps.map(e=>[t?.name||'',e.name,e.amount,e.currency,Math.round(toTWD(e.amount,e.currency)),e.date,CAT[e.category]?.label||e.category,e.location||'',e.note||'',e.receiptDataUrl?'是':'否']);
+  const csv=[h,...rows].map(r=>r.map(c=>`"${String(c).replace(/"/g,'""')}"`).join(',')).join('\n');
+  const blob=new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8'});
+  const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=`旅遊記帳_${t?.name||'全部'}.csv`;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+function showBackupMsg(type,text){
+  const el=document.getElementById('backup-msg');
+  const icons={success:'circle-check',error:'circle-x',info:'info-circle'};
+  const colors={success:'var(--accent-light)',error:'#FCEBEB',info:'#E6F1FB'};
+  const tc={success:'var(--accent-dark)',error:'#A32D2D',info:'#185FA5'};
+  el.innerHTML=`<div style="padding:10px 14px;border-radius:8px;font-size:12px;margin-bottom:10px;display:flex;align-items:center;gap:7px;background:${colors[type]};color:${tc[type]}"><i class="ti ti-${icons[type]}"></i>${text}</div>`;
+  if(type==='success')setTimeout(()=>el.innerHTML='',4000);
+}
+function backupToDrive(){
+  const backup={trips:db.trips,expenses:{}};
+  Object.entries(db.expenses).forEach(([k,v])=>{backup.expenses[k]=v.map(({receiptDataUrl,...r})=>({...r,hasReceipt:!!receiptDataUrl}));});
+  const ts=new Date().toISOString().slice(0,16).replace('T',' ');
+  sendPrompt(`請幫我把以下旅遊記帳資料備份到 Google Drive，檔名為「旅遊記帳備份_${ts}.json」，內容是純文字JSON：\n\`\`\`\n${JSON.stringify(backup,null,2)}\n\`\`\``);
+}
+
+/* ── 初始化 ── */
+load();
+const sT=[{id:'trip1',name:'2025 日本關西之旅',purposes:['休閒度假','美食探索'],purpose:'休閒度假、美食探索',start:'2025-03-09',end:'2025-03-14',dest:'大阪・京都・奈良',budget:60000,memo:'春季賞櫻行程',createdAt:''},{id:'trip2',name:'2024 首爾購物之旅',purposes:['購物血拼'],purpose:'購物血拼',start:'2024-11-20',end:'2024-11-25',dest:'韓國首爾',budget:40000,memo:'',createdAt:''}];
+const sE={trip1:[{id:'e1',name:'東京牛角燒肉',amount:4800,currency:'JPY',date:'2025-03-10',category:'food',location:'大阪',note:'',receiptDataUrl:null},{id:'e2',name:'關西機場→難波電車',amount:1200,currency:'JPY',date:'2025-03-10',category:'transport',location:'大阪',note:'',receiptDataUrl:null},{id:'e3',name:'Dormy Inn難波住宿',amount:14000,currency:'JPY',date:'2025-03-10',category:'hotel',location:'大阪',note:'3晚',receiptDataUrl:null},{id:'e4',name:'唐吉訶德藥妝',amount:8300,currency:'JPY',date:'2025-03-11',category:'shopping',location:'大阪',note:'',receiptDataUrl:null},{id:'e5',name:'金閣寺門票',amount:500,currency:'JPY',date:'2025-03-12',category:'activity',location:'京都',note:'',receiptDataUrl:null},{id:'e6',name:'京都站烏龍麵',amount:980,currency:'JPY',date:'2025-03-12',category:'food',location:'京都',note:'',receiptDataUrl:null}],trip2:[{id:'e7',name:'明洞燒烤晚餐',amount:45000,currency:'KRW',date:'2024-11-21',category:'food',location:'首爾',note:'',receiptDataUrl:null},{id:'e8',name:'地鐵一日券',amount:5500,currency:'KRW',date:'2024-11-21',category:'transport',location:'首爾',note:'',receiptDataUrl:null},{id:'e9',name:'弘大商圈購物',amount:120000,currency:'KRW',date:'2024-11-22',category:'shopping',location:'首爾',note:'',receiptDataUrl:null}]};
+if(!db.trips.length){db.trips=sT;db.expenses=sE;save();}
+renderTrips();
+if(db.trips.length)selectTrip(db.trips[0].id);
+else document.getElementById('no-trip-msg').style.display='';
+document.getElementById('f-date').value=today();
+</script>
+</body>
+</html>
